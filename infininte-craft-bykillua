@@ -1,0 +1,81 @@
+import React, { useState, useEffect } from 'react';
+
+// 1. Custom Hook for Persistent Storage
+function usePersistentElements(key, initialValue) {
+  const [elements, setElements] = useState(() => {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : initialValue;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(elements));
+  }, [key, elements]);
+
+  return [elements, setElements];
+}
+
+// 2. Mock Combination Recipe Database
+const RECIPES = {
+  'Wind + Earth': 'Dust',
+  'Wind + Dust': 'Sandstorm',
+  'Earth + Dust': 'Planet',
+  'Sandstorm + Planet': 'Mars',
+  'Earth + Mars': 'Life',
+  'Earth + Life': 'Human',
+};
+
+export default function InfiniteCraftClone() {
+  const initialElements = ['Water', 'Fire', 'Wind', 'Earth'];
+  const [discovered, setDiscovered] = usePersistentElements('unlocked_elements', initialElements);
+  const [selected, setSelected] = useState([]);
+
+  const handleCombine = (el1, el2) => {
+    const combo = [el1, el2].sort().join(' + '); // Ensure consistent ordering
+    const result = RECIPES[combo];
+
+    if (result && !discovered.includes(result)) {
+      setDiscovered([...discovered, result]);
+      alert(`New Discovery: ${result}!`);
+    } else if (result) {
+      alert(`You already have ${result}.`);
+    } else {
+      alert("Nothing happened...");
+    }
+    setSelected([]);
+  };
+
+  const toggleSelection = (el) => {
+    const newSelected = [...selected, el];
+    if (newSelected.length === 2) {
+      handleCombine(newSelected[0], newSelected[1]);
+    } else {
+      setSelected(newSelected);
+    }
+  };
+
+  return (
+    <div className="p-8 font-sans">
+      <h1 className="text-2xl font-bold mb-4">Infinite Craft Clone (2026)</h1>
+      <p className="mb-4">Progress is automatically saved to your browser.</p>
+      
+      <div className="flex flex-wrap gap-2">
+        {discovered.map((el) => (
+          <button
+            key={el}
+            onClick={() => toggleSelection(el)}
+            className={`p-4 border rounded ${selected.includes(el) ? 'bg-blue-500 text-white' : 'bg-gray-100'}`}
+          >
+            {el}
+          </button>
+        ))}
+      </div>
+
+      <button 
+        onClick={() => { localStorage.clear(); window.location.reload(); }}
+        className="mt-8 text-red-500 underline"
+      >
+        Reset All Progress
+      </button>
+    </div>
+  );
+}
